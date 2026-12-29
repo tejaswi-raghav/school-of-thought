@@ -34,7 +34,7 @@ const pro = mount($('prologue'), SPECS, PRO, null), chair = pro.at(-1);
 
 /* ---------- sitting down ---------- */
 function drawSeat() {
-  const v = innerWidth <= 760 ? 'povm' : 'pov'; if (v === view) return; view = v;
+  const v = innerWidth <= 760 || innerWidth / innerHeight < 1.12 ? 'povm' : 'pov'; $('seat').classList.toggle('tall', v === 'povm'); if (v === view) return; view = v;
   figs = seatTable($('view'), v, toggle); showPicked();
 }
 function sit(push = true) {

@@ -7,7 +7,7 @@ import { THINKERS } from '../lib/thinkers/index.js';
 import { direct, TYPES } from '../public/director.js';
 import { FIG, POSE, PLATES, HAS_TOP } from '../public/art.js';
 
-const T = (speaker, to, text, x = {}) => ({ speaker, to, balloons: [text], stance: 'builds', heat: 0, basis: 'extension', sourceId: '', ...x });
+const T = (speaker, to, text, x = {}) => ({ who: speaker, to, say: [text], stance: 'builds', heat: 0, basis: 'extension', src: '', ...x });
 const reply = d => Response.json({ choices: [{ message: { content: JSON.stringify(d) } }], usage: {} });
 const SCOUT = { kind: 'talk', crux: 'c', symbol: 'cage', speakers: ['mar', 'nie', 'lao'], search: {} };
 const provider = (scene, log = []) => async (_, o) => { const b = JSON.parse(o.body); log.push(b); return reply(b.response_format.json_schema.name === 'scout' ? SCOUT : scene); };
@@ -49,7 +49,7 @@ test('a challenge is answered by the person challenged', () => {
 
 test('sources: own passages only, no claim of documentation without one, no invented quotations', () => {
   const r = readRequest({ question: 'Why?', seats: ['soc', 'nie'] }), p = search('soc', 'wisdom', 1)[0], ids = new Map([[p.id, p]]);
-  const s = check({ turns: [T('soc', 'nie', '“Know” what?', { sourceId: p.id, basis: 'teaching' }), T('nie', 'soc', 'No.', { sourceId: p.id, basis: 'teaching' }), T('soc', 'nie', 'As I said, I wrote in Athens.'), T('nie', 'soc', 'So.')] }, r, ['soc', 'nie'], ids).turns;
+  const s = check({ turns: [T('soc', 'nie', '“Know” what?', { src: p.id, basis: 'teaching' }), T('nie', 'soc', 'No.', { src: p.id, basis: 'teaching' }), T('soc', 'nie', 'As I said, I wrote in Athens.'), T('nie', 'soc', 'So.')] }, r, ['soc', 'nie'], ids).turns;
   assert.equal(s[0].source.text, passage(p.id).t); assert.equal(s[0].balloons[0], 'Know what?');
   assert.equal(s[1].source, null); assert.equal(s[1].basis, 'reading'); assert.equal(s.length, 3);
 });
