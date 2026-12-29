@@ -87,10 +87,11 @@ export function layout(n) {
     const b = d.near ? -hw * .5 : p.type === 'close' ? -hw * .28 : p.type === 'clash' ? -hw * .42 : p.type === 'window' ? -hw * .12 : rest * ph * u;
     put(f, (p.aside && w >= 620 ? .82 : p.plate === 'ots' && !d.near && dx < -40 ? .34 : d.x) * w, b, hw);
   });
-  n.querySelectorAll('.balloon').forEach((b, k, all) => {
+  const nearest = s => { const f = [...n.querySelectorAll('.fig')].find(f => s.querySelector('.c-' + f._f.id)), bs = [...s.children]; if (!f || bs.length < 2 || bs[1].offsetTop > bs[0].offsetTop + bs[0].offsetHeight - 4) return bs[0]; const x = parseFloat(f.style.left); return bs.reduce((a, b) => Math.abs(at(b, n)[0] + b.offsetWidth / 2 - x) < Math.abs(at(a, n)[0] + a.offsetWidth / 2 - x) ? b : a); };
+  n.querySelectorAll('.balloon').forEach(b => {
     const s = b.closest('.says'), last = b === s.lastElementChild, id = [...b.classList].find(c => c.startsWith('c-')).slice(2);
     const f = [...n.querySelectorAll('.fig')].find(f => f._f.id === id);
-    drawBalloon(b, (seats ? b === s.firstElementChild : last) && f ? head(f) : null, last ? null : b.nextElementSibling, last && p.aside && w >= 620 && f, seats && b === s.firstElementChild && f);
+    drawBalloon(b, (seats ? b === nearest(s) : last) && f ? head(f) : null, last ? null : b.nextElementSibling, last && p.aside && w >= 620 && f, seats && b === nearest(s) && f);
   });
   edge(n, 1);
 }
