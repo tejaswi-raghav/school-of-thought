@@ -3,5 +3,5 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": "public",
-  "functions": { "api/table.js": { "maxDuration": 45 } }
+  "functions": { "api/table.js": { "maxDuration": 60, "includeFiles": "lib/corpus.json" } }
 }
