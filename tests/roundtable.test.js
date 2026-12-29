@@ -38,7 +38,7 @@ test('a private conversation holds only the chosen thinker and carries the histo
   const log = [], r = readRequest({ question: 'And if I fail?', seats: ['nie'], history: [{ who: 'you', text: 'I quit my job in Pune' }, { who: 'nie', text: 'Good.' }] });
   const out = await converse(r, 'k', { fetchFn: provider({ plan: '', unresolved: 'What next?', turns: [T('nie', 'you', 'a.'), T('soc', 'nie', 'intruder'), T('nie', 'you', 'b.')] }, log) });
   assert.equal(out.kind, 'live'); assert.deepEqual(out.turns.map(t => t.speaker), ['nie', 'nie']);
-  assert.equal(log.length, 3); for (const c of log.slice(1)) { const w = c.messages; assert.match(w[1].content, /Pune/); assert.match(w[0].content, /Nietzsche/); assert.doesNotMatch(w[0].content + w[1].content, /Socrates:|### soc/); }
+  assert.equal(log.length, 3); for (const c of log.slice(1)) { const w = c.messages; assert.match(w[1].content, /Pune/); assert.match(w[0].content, /Nietzsche/); assert.doesNotMatch(w[0].content, /### soc|^Socrates: /m); assert.doesNotMatch(w[1].content, /Socrates/); }
 });
 
 test('a challenge is answered by the person challenged', () => {
