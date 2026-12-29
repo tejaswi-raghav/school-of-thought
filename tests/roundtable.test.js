@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { brief, castFor, check, converse, readRequest, IDS, RISK } from '../lib/roundtable.js';
+import { search, passage } from '../lib/retrieve.js';
+import { THINKERS } from '../lib/thinkers/index.js';
+import { direct, TYPES } from '../public/director.js';
+import { FIG, POSE, PLATES, HAS_TOP } from '../public/art.js';
+
+const T = (speaker, to, text, x = {}) => ({ speaker, to, balloons: [text], stance: 'builds', heat: 0, basis: 'extension', sourceId: '', ...x });
+const reply = d => Response.json({ choices: [{ message: { content: JSON.stringify(d) } }], usage: {} });
+const SCOUT = { kind: 'talk', crux: 'c', symbol: 'cage', speakers: ['mar', 'nie', 'lao'], search: {} };
+const provider = (scene, log = []) => async (_, o) => { const b = JSON.parse(o.body); log.push(b); return reply(b.response_format.json_schema.name === 'scout' ? SCOUT : scene); };
+const content = JSON.parse(readFileSync(new URL('../public/content.json', import.meta.url)));
+
+test('the mode follows from who is selected', () => {
+  const m = b => readRequest({ question: 'Why?', ...b }).mode;
+  assert.equal(m({ seats: ['nie'] }), 'ask'); assert.equal(m({ seats: ['nie', 'soc'] }), 'debate');
+  assert.equal(m({}), 'roundtable'); assert.equal(m({ seats: IDS }), 'roundtable');
+  assert.equal(m({ seats: ['nie'], challenged: { speaker: 'lao', text: 'x' } }), 'challenge');
+});
+
+test('requests are bounded and junk is dropped', () => {
+  assert.equal(readRequest({ question: ' ' }), null); assert.equal(readRequest(null), null);
+  const r = readRequest({ question: 'x'.repeat(2000), seats: ['zeus', 'soc', 'soc'], history: [...Array(40)].map(() => ({ who: 'you', text: 'hi' })), used: ['mar1', '<b>'] });
+  assert.equal(r.question.length, 600); assert.deepEqual(r.seats, ['soc']); assert.equal(r.history.length, 10); assert.deepEqual(r.used, ['mar1']);
+});
+
+test('each thinker has his own profile and is searched only in his own texts', () => {
+  for (const id of IDS) {
+    for (const k of ['method', 'holds', 'quarrels', 'weak', 'voice', 'avoid']) assert.ok(THINKERS[id][k]?.length, id + k);
+    const hits = search(id, 'work soul freedom thought people', 5); assert.ok(hits.length, id); assert.ok(hits.every(p => p.w === id));
+  }
+  const first = search('mar', 'work bee hive', 1)[0].id; assert.notEqual(search('mar', 'work bee hive', 1, [first])[0].id, first);
+});
+
+test('a private conversation holds only the chosen thinker and carries the history', async () => {
+  const log = [], r = readRequest({ question: 'And if I fail?', seats: ['nie'], history: [{ who: 'you', text: 'I quit my job in Pune' }, { who: 'nie', text: 'Good.' }] });
+  const out = await converse(r, 'k', { fetchFn: provider({ plan: '', unresolved: 'What next?', turns: [T('nie', 'you', 'a.'), T('soc', 'nie', 'intruder'), T('nie', 'you', 'b.')] }, log) });
+  assert.equal(out.kind, 'live'); assert.deepEqual(out.turns.map(t => t.speaker), ['nie', 'nie']);
+  const w = log.at(-1).messages; assert.match(w[1].content, /Pune/); assert.match(w[0].content, /### nie/); assert.doesNotMatch(w[0].content, /### soc/);
+});
+
+test('a challenge is answered by the person challenged', () => {
+  const r = readRequest({ question: 'No.', challenged: { speaker: 'lao', text: 'Leave it.' } });
+  assert.equal(castFor(r)[0], 'lao'); assert.match(brief(r, ['lao'], ''), /Leave it\./);
+  assert.equal(check({ turns: [T('mar', 'you', 'xx')] }, r, ['lao', 'mar'], new Map()), null);
+});
+
+test('sources: own passages only, no claim of documentation without one, no invented quotations', () => {
+  const r = readRequest({ question: 'Why?', seats: ['soc', 'nie'] }), p = search('soc', 'wisdom', 1)[0], ids = new Map([[p.id, p]]);
+  const s = check({ turns: [T('soc', 'nie', '“Know” what?', { sourceId: p.id, basis: 'teaching' }), T('nie', 'soc', 'No.', { sourceId: p.id, basis: 'teaching' }), T('soc', 'nie', 'As I said, I wrote in Athens.'), T('nie', 'soc', 'So.')] }, r, ['soc', 'nie'], ids).turns;
+  assert.equal(s[0].source.text, passage(p.id).t); assert.equal(s[0].balloons[0], 'Know what?');
+  assert.equal(s[1].source, null); assert.equal(s[1].basis, 'reading'); assert.equal(s.length, 3);
+});
+
+test('failure is reported, never papered over with scripted lines', async () => {
+  const r = readRequest({ question: 'Why?' });
+  assert.deepEqual(await converse(r, undefined), { kind: 'unavailable', reason: 'unset' });
+  assert.deepEqual(await converse(r, 'k', { fetchFn: async () => new Response('tokens per day (TPD)', { status: 429 }) }), { kind: 'unavailable', reason: 'daily' });
+  assert.deepEqual(await converse(r, 'k', { fetchFn: async () => new Response('x', { status: 500 }) }), { kind: 'unavailable', reason: 'failed' });
+});
+
+test('risk stops before any model call; ordinary questions about death do not', async () => {
+  assert.deepEqual(await converse(readRequest({ question: 'I want to die' }), 'k', { fetchFn: () => { throw new Error('called'); } }), { kind: 'care' });
+  assert.ok(!RISK.test('Is death the end?')); assert.ok(!RISK.test('How do I end my working day?'));
+});
+
+test('the director draws every balloon once, in order, with artwork that exists', () => {
+  const art = f => existsSync(new URL(`../public/art/${f}.webp`, import.meta.url)), seen = new Set();
+  for (const c of content.chapters) for (const n of [0, 1, 2, 3]) for (const cut of [2, 3, 5, 9, 99]) {
+    const x = { mode: 'debate', symbol: n % 2 ? c.symbol : 'none', turns: c.turns.slice(0, cut), unresolved: 'x' }, panels = direct(x, n);
+    assert.deepEqual(panels.flatMap(p => p.says.flatMap(s => s.balloons)), x.turns.flatMap(t => t.balloons));
+    let col = 0;
+    for (const p of panels) {
+      seen.add(p.type); assert.ok(TYPES.includes(p.type)); col += p.span; assert.ok(col <= 12, 'tier overflow'); if (col === 12) col = 0;
+      if (p.plate) { assert.ok(PLATES[p.plate] && art(p.plate)); if (HAS_TOP.has(p.plate)) assert.ok(art(p.plate + 'T')); }
+      for (const f of p.figs) assert.ok(FIG[`${f.id}-${f.pose}`] && art(`${f.id}-${f.pose}`));
+      if (p.type !== 'splash') for (const s of p.says) assert.ok(p.figs.some(f => f.id === s.speaker));
+    }
+    assert.equal(col, 0);
+  }
+  assert.ok(seen.size >= 8, [...seen].join());
+  for (const id of IDS) for (const p of Object.values(POSE[id])) assert.ok(art(`${id}-${p}`));
+});
+
+test('authored passages belong to their speakers and match the library', () => {
+  const all = [...content.chapters.flatMap(c => c.turns.filter(t => t.source).map(t => [t.speaker, t.source])), ...Object.entries(content.principles).flatMap(([w, l]) => l.map(p => [w, p.source]))];
+  for (const [w, s] of all) { const p = passage(s.id); assert.equal(p.w, w); assert.equal(p.t, s.text); }
+});
