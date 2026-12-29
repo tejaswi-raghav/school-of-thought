@@ -1,43 +1,39 @@
-# The School of Thought: The Seventh Chair
+# The School of Thought
 
-*Where answers end, inquiry begins.*
+A graphic novel you can walk into. Six thinkers who never met are arguing at a round table, and the seventh chair is yours. A fiction: nobody here said any of this.
 
-A scrolling graphic novel. Six thinkers from different centuries sit around a table and argue about whether humanity has grown wiser or only built cleverer tools. The seventh chair is yours.
+## What a visitor can do
 
-Made for [InnovArt 2027](https://innovart2027.devpost.com/).
-
-## Status
-
-**Chapter I:** an authored comic. The dialogue is fixed.
-
-**The seventh chair:** ask your own question and the six answer live in new panels. You can address one thinker, push back on a line, or make them disagree harder. If the AI is unavailable, a scene written in advance plays instead and says so.
-
-The other nine chapters are not built.
-
-## Run it
-
-There is no build step and there are no dependencies. Put a Groq key in `GROQ_API_KEY` and run `npx vercel dev`.
-
-Tests: `npm test`. To check the page, serve it with `python3 -m http.server -d public 8000` and run `python3 tests/smoke.py` (needs Playwright).
+- **Ask one thinker** by clicking him. **Debate:** click two or more. **Roundtable:** click nobody.
+- **Challenge:** "Answer back" on any balloon.
+- **Explore:** "Their books" holds 24 principles, each with the passage behind it.
+- Listen to three discussions written in advance. They are labelled and work without the live table.
 
 ## How it works
 
-- `public/index.html` holds the page. Speech is real text; JavaScript draws each balloon around it and points the tail at the speaker.
-- Wide scenes are two halves of one drawing. They sit side by side on desktop and stack on phones.
-- [`docs/visual-direction.md`](docs/visual-direction.md) has the art rules and the list of drawings still needed.
+| Part | Where |
+|---|---|
+| Scene director: exchange in, panels out (nine compositions) | `public/director.js` |
+| Panel renderer: figures, table, balloons as real text | `public/scene.js` |
+| Measured artwork data, exported from the Blender cameras | `public/art.js` |
+| Six separate philosophical profiles | `lib/thinkers/*.js` |
+| About 3,500 passages, searched per thinker (BM25) | `lib/corpus.json`, `lib/retrieve.js` |
+| Conversation: scout, plan, write, check | `lib/roundtable.js` |
+| The only file that knows the AI provider | `lib/model.js` |
+| HTTP endpoint | `api/table.js` |
 
-## The live table
+Each live question makes three calls to Groq. A scout reads it, checks for risk and picks search words. A planner works out the argument beat by beat from the profiles and retrieved passages. A writer turns the beats into balloons. The code then drops claimed quotations, detaches passages that belong to another thinker, and never lets a turn without a passage call itself documented.
 
-1. `api/table.js` checks the request and limits visitors (a best-effort count per server instance).
-2. `lib/table.js` holds the moderator: six voices, the rules of the argument and a strict output format. One request writes the whole scene, first with `gpt-oss-120b`, then `gpt-oss-20b` if that fails.
-3. `lib/sources.js` holds the source library. The model may only name a source id. The page prints the stored text, and a source is dropped if it belongs to a different thinker.
-4. `public/compose.js` turns the dialogue data into panels chosen from the drawings.
+If the live table fails, the page says so, keeps the question and offers a retry. Written scenes are never passed off as live ones.
 
-Questions about suicide, self-harm or eating disorders stop the comic and point to help.
+## Sources
 
-## Honesty notes
+Plato (Jowett), Nietzsche (Common, Zimmern), Marcus Aurelius (Long) and the Tao Te Ching (Legge) from Project Gutenberg; Vivekananda from Wikisource. Krishnamurti's work is in copyright, so he is represented only by 17 short summaries of ours, with links. Passages with slurs, or that could be harmful out of context, were filtered out.
 
-- This is fiction. The six never met, and every word in a balloon is invented.
-- The illustrations were made with AI image generators (Canva and Gamma) from original prompts. The character designs are interpretations; no likeness of Lao Tzu is known.
-- Code and text were developed with AI assistance (Claude).
-- Fonts: Patrick Hand SC and Londrina Solid; licences are in `public/fonts`.
+## Artwork
+
+The room was modelled in Blender (`tools/art/room.py`) and turned into pen, hatching and spot colour by `tools/art/ink.py`. The thinkers come from the project's own AI-generated character sheets (`docs/character-sheets.jpg`), cut out and coloured by `tools/art/cut.py`. These scripts record how the art was made; their file paths are from the machine that ran them.
+
+## Run
+
+`npm test` runs the tests. Live answers need `GROQ_API_KEY` in the server environment, never in the repository.
