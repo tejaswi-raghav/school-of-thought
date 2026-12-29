@@ -90,7 +90,7 @@ export function layout(n) {
   n.querySelectorAll('.balloon').forEach((b, k, all) => {
     const s = b.closest('.says'), last = b === s.lastElementChild, id = [...b.classList].find(c => c.startsWith('c-')).slice(2);
     const f = [...n.querySelectorAll('.fig')].find(f => f._f.id === id);
-    drawBalloon(b, last && f ? head(f) : null, last ? null : b.nextElementSibling, last && p.aside && w >= 620 && f, seats && f);
+    drawBalloon(b, (seats ? b === s.firstElementChild : last) && f ? head(f) : null, last ? null : b.nextElementSibling, last && p.aside && w >= 620 && f, seats && b === s.firstElementChild && f);
   });
   edge(n, 1);
 }
@@ -110,6 +110,7 @@ function drawBalloon(b, target, next, side, up) {
   let d = `M${pts[0]}`; for (let i = 1; i < N - 1; i++) d += `Q${pts[i]} ${[(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]}`;
   if (target) { const a = pts[N - 1], z = pts[0], mx = (a[0] + X) / 2 + (X > cx ? -9 : 9), my = (a[1] + Y) / 2; d += `L${a}Q${[mx, my]} ${X},${Y}Q${[(z[0] + X) / 2 + (X > cx ? -4 : 4), (z[1] + Y) / 2]} ${z}Z`; } else d += `L${pts[N - 1]}Z`;
   const v = svg('svg', { 'aria-hidden': 'true' });
+  if (next && at(next, n)[1] < by + h - 4) next = null;
   if (next) { const [nx] = at(next, n), jx = Math.max(40, Math.min(w - 40, nx + next.offsetWidth / 2 - bx)); v.append(svg('path', { d: `M${jx - 13},${h - 8}L${jx - 10},${h + 22}L${jx + 10},${h + 22}L${jx + 13},${h - 8}Z`, class: 'link' })); }
   v.append(svg('path', { d })); b.prepend(v);
 }

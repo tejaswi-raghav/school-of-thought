@@ -52,7 +52,7 @@ body.seated .edge path{stroke:#0f0d0a}
 .page>.label{grid-column:span 12;justify-self:start;margin-bottom:-8px}
 
 /* the prologue */
-.t-table>.art{background:#9A7243}.t-seat .art .plate{object-position:50% 62%}.t-seat .ending{margin:46px 7% 0 0;align-self:flex-end}
+.t-table>.art{background:var(--ink)}.t-seat .art .plate{object-position:50% 62%}.t-seat .ending{margin:46px 7% 0 0;align-self:flex-end}
 /* your seat */
 .strip{position:absolute;z-index:5;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 20px}.strip .quiet{background:var(--ink);padding:4px 12px 6px;text-decoration:none}
 #seat{position:relative;max-width:1720px;margin:0 auto}
@@ -82,7 +82,7 @@ dialog h2{font:900 32px/1 var(--cut);margin-bottom:12px;outline:0}dialog p{margi
 .wipe{position:fixed;inset:0;z-index:50;background:var(--ink);pointer-events:none;animation:wipe .75s both cubic-bezier(.6,0,.3,1)}@keyframes wipe{0%{clip-path:circle(0 at 50% 60%)}45%,55%{clip-path:circle(120% at 50% 60%);opacity:1}100%{clip-path:circle(120% at 50% 60%);opacity:0}}
 .pop .balloon,.pop .voice,.pop .ending{animation:pop .32s both cubic-bezier(.2,1.4,.5,1);animation-delay:calc(var(--i,0)*.16s)}@keyframes pop{from{opacity:0;scale:.92}}
 
-@media(min-width:761px){.talk.low{padding-bottom:18px}.talk.low .says .balloon:nth-child(even){align-self:center}.aside .talk{width:66%;padding-bottom:26px}.aside .says .balloon:nth-child(even){align-self:flex-start;margin-left:34px}.aside{min-height:300px}}
+@media(min-width:761px){.talk.low{padding-bottom:18px}@media(min-width:761px){.talk.low .says{flex-direction:row;align-items:flex-start}.talk.low .says .balloon{flex:1 1 0}.talk.low .says .balloon:nth-child(even){align-self:flex-start;margin-top:22px}}.aside .talk{width:66%;padding-bottom:26px}.aside .says .balloon:nth-child(even){align-self:flex-start;margin-left:34px}.aside{min-height:300px}}
 @media(max-width:760px){
  :root{--gut:10px}html{font-size:20px}
  .cover{grid-template-columns:1fr;padding:20px 16px 0;gap:22px}.title h1{font-size:clamp(58px,18vw,84px)}.title p{font-size:23px;margin-top:14px}.title .go{margin-top:20px}.city p{font-size:clamp(15px,4.4vw,24px)}
