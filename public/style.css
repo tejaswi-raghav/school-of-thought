@@ -59,7 +59,7 @@ body.seated .edge path{stroke:#0f0d0a}
 #seath{position:absolute;z-index:4;left:50%;translate:-50% 0;top:14px;white-space:nowrap;font-size:22px;outline:0}
 #view{position:relative;width:100%;container-type:inline-size;overflow:hidden}
 #view .plate{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#view .top{z-index:1}
-#view .fig{pointer-events:auto;transition:filter .25s,translate .25s}#view .fig:focus-visible{outline:4px solid var(--vermilion)}
+#view .fig{pointer-events:auto;transition:filter .25s,translate .25s}#view .fig img{mask-image:linear-gradient(#000 94%,#0000)}#view .fig:focus-visible{outline:4px solid var(--vermilion)}
 #view.some .fig:not([aria-pressed=true]) img{filter:brightness(.5) saturate(.35)}#view .fig:hover{translate:-50% -1.2%}#view .fig[aria-pressed=true]{translate:-50% -2.4%}#view .fig[aria-pressed=true] img{filter:drop-shadow(0 0 1px var(--mustard)) drop-shadow(0 0 5px var(--mustard)) drop-shadow(0 0 14px var(--mustard))}
 .plateTag{position:absolute;z-index:3;translate:-50% 0;pointer-events:none;background:var(--white);border:2px solid var(--ink);padding:0 9px 2px;font-size:clamp(14px,1.25vw,19px);white-space:nowrap}.plateTag.on{background:var(--mustard)}
 #slips{position:absolute;z-index:3;left:0;right:0;bottom:15.5%;display:flex;justify-content:center;gap:2.2%;padding:0 17%}
