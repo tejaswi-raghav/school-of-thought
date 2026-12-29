@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askTable, checkScene, readRequest, userMessage, RISK } from '../lib/table.js';
+import { askTable, cast, checkScene, readRequest, userMessage, RISK } from '../lib/table.js';
 import { SOURCES } from '../lib/sources.js';
 import { compose, SCRIPTED, ART, tail } from '../public/compose.js';
 const T = (speaker, line, x = {}) => ({ speaker, to: 'all', line, mood: 'still', sourceId: null, ...x });
@@ -22,6 +22,11 @@ test('requests are bounded', () => {
   const r = readRequest({ question: 'x'.repeat(900), to: 'zeus', mode: 'x', history: [{ speaker: 'bob', line: 'hi' }] });
   assert.equal(r.question.length, 400); assert.equal(r.to, 'all'); assert.equal(r.mode, 'ask'); assert.equal(r.history.length, 0);
   assert.match(userMessage(readRequest({ question: 'no', mode: 'challenge', challenged: { speaker: 'nie', line: 'A crutch.' } })), /nie must take the first turn/);
+});
+test('casting varies and respects the visitor', () => {
+  const r = readRequest({ question: 'Why?', history: [{ speaker: 'soc', line: 'x' }] });
+  for (const v of [0, .2, .4, .6, .8, .999]) { const c = cast(r, () => v); assert.notEqual(c.opener, 'soc'); assert.notEqual(c.opener, c.absent); }
+  assert.equal(cast({ ...r, to: 'lao' }, () => 0).opener, 'lao');
 });
 test('second model is used when the first is busy; scripted when both fail', async () => {
   let n = 0; const r = readRequest({ question: 'What is a tool?' });
