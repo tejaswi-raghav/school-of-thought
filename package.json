@@ -1,0 +1,7 @@
+{
+  "name": "school-of-thought",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "test": "node --test tests/table.test.js" }
+}
