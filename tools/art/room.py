@@ -1,4 +1,5 @@
 import bpy,math,random,sys,json,os
+import numpy as np
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 random.seed(7); OUT='/home/claude/st/exr/'; os.makedirs(OUT,exist_ok=True)
@@ -111,7 +112,7 @@ def table(g='table',r=TR):
 def clutter(g='table'):
     for x,y,a,n in[(-.45,.35,.3,3),(.5,.1,-.5,2),(.05,-.55,.1,2),(-.75,-.35,.9,1),(.72,.6,.4,1)]:
         for i in range(n): box(x+i*.05,y+i*.03,.782+i*.004,.3,.4,.004,'paper',g,rz=a+i*.35)
-    for x,y,n in[(-.12,.5,3),(.88,-.28,2),(-.95,.15,2)]:
+    for x,y,n in[(-.02,.27,2),(.80,-.66,2),(-.80,-.60,2)]:
         for i in range(n): box(x,y,.8+i*.055,.3,.22,.05,['red','ind','moss'][(i+n)%3],g,rz=random.uniform(-.6,.6))
     box(.12,-.05,.785,.24,.34,.014,'paper',g,rz=.2,ry=.10); box(-.1,-.09,.785,.24,.34,.014,'paper',g,rz=.2,ry=-.10)
     for x,y,h in[(.3,.45,.2),(.42,.52,.13),(-.4,-.1,.16)]: cyl(x,y,.78,.06,.02,'dark',g); cyl(x,y,.79+h/2,.024,h,'paper',g); ball(x,y,.80+h+.03,.011,.011,.032,'must',g)
@@ -131,19 +132,35 @@ def body(w,g,k=1.4,heads=False):
     ball(x,y,.72,.235*k,.15*k,.37,CL[w],g,rz=f); ball(x,y,.60,.20*k,.17*k,.16,CL[w],g,rz=f)
     if heads:
         ball(x,y,1.2,.12*k,.13*k,.16*k,{'viv':'must','nie':'dark','mar':'black','lao':'paper','kri':'grey','soc':'ter'}[w],g,rz=f)
-        for sx in(-1,1):
-            c,s=math.cos(f),math.sin(f); L=lambda a,b:(x+a*c-b*s,y+a*s+b*c)
-            tube([(*L(sx*.27,0),1.0),(*L(sx*.36,.18),.86),(*L(sx*.22,.42),.82),(*L(sx*.07,.5),.81)],.06,CL[w],g); ball(*L(sx*.05,.53),.815,.05,.07,.03,'ter',g,rz=f)
-def arms(w,g,k=1.28):
-    x,y=SEAT[w]; f=math.atan2(-y,-x)-math.pi/2; c,s=math.cos(f),math.sin(f); L=lambda a,b:(x+(a*c-b*s)*k,y+(a*s+b*c)*k)
-    cross=w in('mar','kri','lao')
-    for sx in(-1,1):
-        e=(sx*.02,.40) if cross else (sx*.13,.47)
-        tube([(*L(sx*.34,-.06),1.02),(*L(sx*.40,.10),.93),(*L(sx*.33,.27),.87),(*L(sx*.18,.37),.855),(*L(*e),.85)],.07,CL[w],g)
-        hx_,hy=(sx*-.07,.415) if cross else (sx*.10,.55); ball(*L(hx_,hy),.838,.062*k,.075*k,.036*k,'s_'+w,g,rz=f+(1.3 if cross else .2)*sx)
-        for q in range(4):
-            a=(q-1.5)*.028; p0=(hx_+a,hy+.04) if not cross else (hx_-sx*.04,hy+a); p1=(hx_+a*1.25,hy+.115) if not cross else (hx_-sx*.12,hy+a*1.1)
-            tube([(*L(*p0),.855),(*L((p0[0]+p1[0])/2,(p0[1]+p1[1])/2),.862),(*L(*p1),.80)],.0165,'s_'+w,g)
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import arms as A
+C.update(cuff='#EFE8D6')
+# shoulder, elbow, wrist, where the hand points, where the palm faces, fingers, thumb. x: outwards, mirrored for the left arm. y: towards the table.
+TT=.775
+POSE=dict(
+ soc=dict(R=((.29,-.03,1.05),(.47,.28,.89),(.20,.62,TT+.052),(-.25,1,-.02),(0,0,-1),A.rest,(.1,.1,.1)),
+          L=((.29,-.03,1.05),(.41,.27,.89),(.13,.62,TT+.052),(-.05,1,-.03),(.15,0,-1),A.half,(.1,.1,.1))),       # fingers half curled
+ nie=dict(R=((.31,-.03,1.05),(.40,.27,.90),(.10,.62,TT+.066),(-.25,1,-.10),(.1,0,-1),A.fist,(.5,.5,.5)),       # a fist
+          L=((.31,-.03,1.05),(.46,.28,.89),(.20,.62,TT+.052),(-.35,1,-.03),(0,0,-1),A.rest,(.1,.1,.1))),
+ kri=dict(R=((.29,-.03,1.05),(.45,.28,.89),(.17,.60,TT+.052),(-1,.55,-.03),(0,0,-1),A.rest,(.1,.1,.1)),        # one hand laid over the other
+          L=((.29,-.03,1.05),(.45,.28,.89),(.15,.62,TT+.125),(-1,.50,-.16),(0,0,-1),A.drape,(.1,.1,.1))),
+ mar=dict(R=((.30,-.03,1.05),(.46,.28,.89),(.19,.62,TT+.052),(-.30,1,-.03),(0,0,-1),A.flat,(.0,.0,.0)),
+          L=((.30,-.03,1.05),(.46,.28,.89),(.17,.60,TT+.060),(-.55,1,-.05),(.55,0,-1),A.loose,(.2,.2,.2))),
+ lao=dict(R=((.29,-.03,1.05),(.46,.27,.90),(.16,.60,TT+.052),(-.75,1,-.03),(0,0,-1),A.rest,(.1,.1,.1)),
+          L=((.29,-.03,1.05),(.46,.28,.90),(.19,.61,TT+.060),(-.35,1,-.03),(.35,0,-1),A.loose,(.1,.1,.1))),
+ viv=dict(R=((.31,-.03,1.05),(.47,.28,.89),(.20,.62,TT+.052),(-.30,1,-.03),(0,0,-1),A.flat,(.1,.1,.1)),
+          L=((.31,-.03,1.05),(.46,.28,.90),(.18,.60,TT+.052),(-.55,1,-.03),(0,0,-1),A.rest,(.1,.1,.1))))
+# cloth: radii at shoulder, elbow and cuff, how far down the arm it reaches, depth of folds, hang of the cuff
+CLOTH=dict(soc=dict(R=((.095,.105,.115),.40,.009,.02),L=((.10,.115,.135),.56,.012,.03)),nie=((.095,.100,.080),.93,.006,0),kri=((.090,.092,.074),.95,.007,0),mar=((.095,.105,.115),.42,.008,.01),lao=((.10,.115,.150),.90,.011,.05),viv=((.10,.108,.105),.92,.010,.015))
+def arms(w,g):
+    x,y=SEAT[w]; f=math.atan2(-y,-x)-math.pi/2; c,s=math.cos(f),math.sin(f)
+    def put(v,fs,n,sub=0):
+        v=np.asarray(v); q=np.stack([x+v[:,0]*c-v[:,1]*s,y+v[:,0]*s+v[:,1]*c,v[:,2]],1); me=bpy.data.meshes.new('a'); me.from_pydata(q.tolist(),[],fs); me.validate(); me.shade_smooth()
+        o=bpy.data.objects.new('a',me); S.collection.objects.link(o); reg(o,n,g)
+        if sub: d=o.modifiers.new('s','SUBSURF'); d.levels=d.render_levels=sub
+    for side in 'RL':
+        m=1 if side=='R' else -1; sh,el,wr,pt,pm,cu,th=POSE[w][side]; X=lambda p:(p[0]*m,p[1],p[2])
+        v,fs,_=A.arm(side,X(sh),X(el),X(wr),X(pt),X(pm),cu,s=.205,thumb=th); t=CLOTH[w]; t=t[side] if isinstance(t,dict) else t; put(v,A.bare(v,fs,X(sh),X(el),X(wr),t[1]-.12),'s_'+w,1); sv,sf=A.sleeve(X(sh),X(el),X(wr),t[0],t[1],t[2],seed=WHO.index(w)*2+(m>0),drop=t[3]); put(sv,sf,CL[w])
+        if w=='nie': sv,sf=A.sleeve(X(sh),X(el),X(wr),(.09,.08,.068),.985,.002,seed=3); put(sv,sf,'cuff')
 def light(t,loc,e,size=1,rot=(0,0,0),ang=.03):
     l=bpy.data.lights.new('l',t); l.energy=e
     if t=='AREA': l.size=size
@@ -238,6 +255,7 @@ VL=S.view_layers[0]; VL.use_pass_normal=True; VL.use_pass_position=True; VL.use_
 i=1
 for g in G.values():
     for o in g: o.pass_index=i; i+=1
+for i,o in enumerate(G['arms']): o.pass_index=20000+i   # ink.py knows arms by this number
 im=S.render.image_settings
 try: im.media_type='MULTI_LAYER_IMAGE'
 except Exception: pass
@@ -257,15 +275,15 @@ def shot(name,loc,tgt,fov,wh,vis,cast=(),L='room',cx=0,roll=0):
     for k in WHO:
         x,y=SEAT[k]; a=pr((x,y,1.0)); b=pr((x,y,1.1)); top=pr((x,y,.80)); pos[k]=[round(a.x,4),round(1-a.y,4),round(abs(b.y-a.y)*wh[1]/wh[0]*10,4),round(a.z,3)]
     P=json.load(open('pos.json')) if os.path.exists('pos.json') else {}; P[name]=dict(wh=wh,seats=pos); json.dump(P,open('pos.json','w')); print('DONE',name,flush=True)
-back=['room','ceil','pane','chairs','bodies']; tb=['table','arms']
+back=['room','ceil','pane','chairs','bodies','arms']; tb=['table','arms']
 POV=((0,-3.35,1.72),(0,.75,1.12),63,(2000,1125))
-shot('pov',*POV,back,['table','arms'])
+shot('pov',*POV,back,['table'])
 shot('povT',*POV,tb,back)
 PM=((0,-3.5,3.55),(0,.30,.98),50,(1000,1300))
-shot('povm',*PM,back,['table','arms']); shot('povmT',*PM,tb,back)
+shot('povm',*PM,back,['table']); shot('povmT',*PM,tb,back)
 WD=((1.7,-4.95,2.75),(-.1,.5,1.0),64,(2000,1125))
-shot('wide',*WD,back,['table','seven','arms']); shot('wideT',*WD,['table','seven','arms'],back)
-shot('over',(0,-.45,6.3),(0,-.25,.7),50,(1600,1200),['room','table','chairs','heads','seven'])
+shot('wide',*WD,back,['table','seven']); shot('wideT',*WD,['table','seven','arms'],back)
+shot('over',(0,-.45,6.3),(0,-.25,.7),50,(1600,1200),['room','table','chairs','heads','seven','arms'])
 OP=((0,-2.35,1.12),(0,2,1.42),56,(1800,1100))
 shot('opp',*OP,['room','ceil','pane'],['table']); shot('oppT',*OP,['table'],['room'])
 OT=((-1.75,-1.35,1.5),(1.55,1.9,1.35),54,(1500,1200))

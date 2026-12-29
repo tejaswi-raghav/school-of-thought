@@ -1,6 +1,7 @@
 import OpenEXR,numpy as np,cv2,sys,glob,os
 from scipy import ndimage as nd
 INK=np.array([33,30,25.]); PAPER=np.array([244,236,216.])
+FADE=(1.40,1.50)   # metres from the middle of the table
 def load(f):
     e={}
     for p in OpenEXR.File(f).parts:
@@ -68,7 +69,10 @@ def ink(f,out,layer=False,seed=1,mode='room',q=82):
     c=c*(1-.20*np.clip((dark-.3)*1.6,0,1)[...,None]*np.array([.75,.9,1.]))
     rgb=c*(1-I[...,None])+INK*I[...,None]
     if layer:
-        a=np.clip(cv2.GaussianBlur((nd.binary_dilation(hit,iterations=max(1,int(1.4*k)))).astype(np.float32),(0,0),.7),0,1); a=np.maximum(a,L1*0+0)
+        a=np.clip(cv2.GaussianBlur((nd.binary_dilation(hit,iterations=max(1,int(1.4*k)))).astype(np.float32),(0,0),.7),0,1); 
+        # Upper arms belong behind the drawn figure: fade them out at the elbow. The same arm is on the back plate, so nothing jumps.
+        near=nd.distance_transform_edt(~hit,return_distances=False,return_indices=True); ar=idx[tuple(near)]>=20000; hz=np.hypot(pos[...,0],pos[...,1])[tuple(near)]
+        a=a*np.where(ar,np.clip((FADE[1]-hz)/(FADE[1]-FADE[0]),0,1),1)
         rgb=np.where((~hit)[...,None],INK,rgb); cv2.imwrite(out+'.webp',np.dstack([rgb[...,::-1],a*255]).clip(0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
     else: cv2.imwrite(out+'.webp',rgb[...,::-1].clip(0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
 if __name__=='__main__':

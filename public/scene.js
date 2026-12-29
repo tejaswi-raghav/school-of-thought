@@ -137,7 +137,7 @@ export function seatTable(root, plate, onPick) {
     f.onclick = () => onPick(id); figs[id] = f; root.append(f);
   });
   const t = img(plate + 'T'); t.className = 'plate top'; root.append(t);
-  for (const id in figs) { const [x, y, m] = seats[id], tag = el('span', 'plateTag', NAMES[id]); tag.style.left = Math.max(11.5, Math.min(88, x * 100)) + '%'; tag.style.top = (y + .36 * m * pw / ph) * 100 + '%'; tag.setAttribute('aria-hidden', 'true'); figs[id]._tag = tag; root.append(tag); }
+  for (const id in figs) { const [x, y, m] = seats[id], tag = el('span', 'plateTag', NAMES[id]); tag.style.left = Math.max(11.5, Math.min(88, x * 100)) + '%'; tag.style.top = (y + .09 * m * pw / ph) * 100 + '%'; tag.setAttribute('aria-hidden', 'true'); figs[id]._tag = tag; root.append(tag); }
   return figs;
 }
 export { pose };

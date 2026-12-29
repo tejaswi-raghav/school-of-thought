@@ -32,7 +32,7 @@ Plato (Jowett), Nietzsche (Common, Zimmern), Marcus Aurelius (Long) and the Tao 
 
 ## Artwork
 
-The room was modelled in Blender (`tools/art/room.py`) and turned into pen, hatching and spot colour by `tools/art/ink.py`. The thinkers come from the project's own AI-generated character sheets (`docs/character-sheets.jpg`), cut out and coloured by `tools/art/cut.py`. These scripts record how the art was made; their file paths are from the machine that ran them.
+The arms and hands are posed from the MakeHuman base body, whose assets are released under CC0 1.0 (`tools/art/arms.py`, `arm.npz`). The room was modelled in Blender (`tools/art/room.py`) and turned into pen, hatching and spot colour by `tools/art/ink.py`. The thinkers come from the project's own AI-generated character sheets (`docs/character-sheets.jpg`), cut out and coloured by `tools/art/cut.py`. These scripts record how the art was made; their file paths are from the machine that ran them.
 
 ## Run
 
