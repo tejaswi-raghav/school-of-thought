@@ -10,7 +10,7 @@ import { FIG, POSE, PLATES, HAS_TOP } from '../public/art.js';
 const T = (speaker, to, text, x = {}) => ({ who: speaker, to, say: [text], stance: 'builds', heat: 0, basis: 'extension', src: '', ...x });
 const reply = d => Response.json({ choices: [{ message: { content: JSON.stringify(d) } }], usage: {} });
 const SCOUT = { kind: 'talk', crux: 'c', symbol: 'cage', speakers: ['mar', 'nie', 'lao'], search: {} };
-const provider = (scene, log = []) => async (_, o) => { const b = JSON.parse(o.body); log.push(b); return reply(b.response_format.json_schema.name === 'scout' ? SCOUT : scene); };
+const provider = (scene, log = []) => async (_, o) => { const b = JSON.parse(o.body); log.push(b); const n = b.response_format.json_schema.name; return reply(n === 'scout' ? SCOUT : n === 'plan' ? { beats: scene.turns.map(({ say, ...t }) => ({ ...t, claim: 'c', because: 'b', detail: 'd' })), unresolved: 'u' } : { turns: scene.turns.filter(t => b.messages[1].content.includes(t.who === 'nie' ? 'Nietzsche to' : 'Socrates to')).map(t => ({ say: t.say })), unresolved: scene.unresolved }); };
 const content = JSON.parse(readFileSync(new URL('../public/content.json', import.meta.url)));
 
 test('the mode follows from who is selected', () => {
@@ -38,7 +38,7 @@ test('a private conversation holds only the chosen thinker and carries the histo
   const log = [], r = readRequest({ question: 'And if I fail?', seats: ['nie'], history: [{ who: 'you', text: 'I quit my job in Pune' }, { who: 'nie', text: 'Good.' }] });
   const out = await converse(r, 'k', { fetchFn: provider({ plan: '', unresolved: 'What next?', turns: [T('nie', 'you', 'a.'), T('soc', 'nie', 'intruder'), T('nie', 'you', 'b.')] }, log) });
   assert.equal(out.kind, 'live'); assert.deepEqual(out.turns.map(t => t.speaker), ['nie', 'nie']);
-  const w = log.at(-1).messages; assert.match(w[1].content, /Pune/); assert.match(w[0].content, /### nie/); assert.doesNotMatch(w[0].content, /### soc/);
+  assert.equal(log.length, 3); for (const c of log.slice(1)) { const w = c.messages; assert.match(w[1].content, /Pune/); assert.match(w[0].content, /Nietzsche/); assert.doesNotMatch(w[0].content + w[1].content, /Socrates:|### soc/); }
 });
 
 test('a challenge is answered by the person challenged', () => {

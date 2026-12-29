@@ -124,7 +124,7 @@ async function send({ question, sharper = false } = {}) {
   if (busy) return;
   question = (question ?? $('q').value).trim(); if (question.length < 2) { $('q').focus(); return; }
   const seats = [...picked], who = challenged ? NAMES[challenged.speaker] : seats.length ? listNames(seats.map(id => NAMES[id])) : 'the whole table';
-  const req = { question, seats, challenged, sharper, history: historyFor(), used: usedIds(), m: new URLSearchParams(location.search).get('m') || undefined }; last = { question, seats, challenged, sharper };
+  const req = { question, seats, challenged, sharper, history: historyFor(), used: usedIds() }; last = { question, seats, challenged, sharper };
   busy = new AbortController(); const ctl = busy, timer = setTimeout(() => ctl.abort('slow'), 58000);
   document.body.classList.add('talking'); $('go').hidden = true; $('stop').hidden = false; $('stop').focus({ preventScroll: true }); $('leave').hidden = false;
   const m = mine(sharper ? 'Go deeper. You haven\'t reached the bottom of it.' : question, who);

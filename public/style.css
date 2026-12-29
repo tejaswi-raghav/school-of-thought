@@ -83,7 +83,7 @@ dialog h2{font:900 32px/1 var(--cut);margin-bottom:12px;outline:0}dialog p{margi
 .pop .balloon,.pop .voice,.pop .ending{animation:pop .32s both cubic-bezier(.2,1.4,.5,1);animation-delay:calc(var(--i,0)*.16s)}@keyframes pop{from{opacity:0;scale:.92}}
 
 @media(min-width:761px){.talk.low{padding-bottom:18px}@media(min-width:761px){.talk.low .says{flex-direction:row;align-items:flex-start}.talk.low .says .balloon{flex:1 1 0}.talk.low .says .balloon:nth-child(even){align-self:flex-start;margin-top:22px}}.aside .talk{width:66%;padding-bottom:26px}.aside .says .balloon:nth-child(even){align-self:flex-start;margin-left:34px}.aside{min-height:300px}}
-@media(min-width:761px){#seat.tall #slips{bottom:32%;padding:0 8%}#seat.tall #view{margin-bottom:-14vw}}
+@media(min-width:761px){#seat.tall #slips{bottom:41%;padding:0 8%}#seat.tall #view{margin-bottom:-14vw}}
 @media(max-width:760px){
  :root{--gut:10px}html{font-size:20px}
  .cover{grid-template-columns:1fr;padding:20px 16px 0;gap:22px}.title h1{font-size:clamp(58px,18vw,84px)}.title p{font-size:23px;margin-top:14px}.title .go{margin-top:20px}.city p{font-size:clamp(15px,4.4vw,24px)}
