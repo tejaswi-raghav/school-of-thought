@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { brief, castFor, check, converse, readRequest, IDS, RISK } from '../lib/roundtable.js';
+import { brief, castFor, check, converse, readRequest, readsLikeNotes, IDS, RISK } from '../lib/roundtable.js';
 import { search, passage } from '../lib/retrieve.js';
 import { THINKERS } from '../lib/thinkers/index.js';
 import { direct, TYPES } from '../public/director.js';
@@ -87,4 +87,25 @@ test('the director draws every balloon once, in order, with artwork that exists'
 test('authored passages belong to their speakers and match the library', () => {
   const all = [...content.chapters.flatMap(c => c.turns.filter(t => t.source).map(t => [t.speaker, t.source])), ...Object.entries(content.principles).flatMap(([w, l]) => l.map(p => [w, p.source]))];
   for (const [w, s] of all) { const p = passage(s.id); assert.equal(p.w, w); assert.equal(p.t, s.text); }
+});
+
+test('a planner reading its notes aloud is caught, and gets one rewrite', async () => {
+  const b = { claim: 'He should take the safe job now', because: 'personal gain harms the community around him', detail: 'the father' };
+  // Real lines from the live site, 29 December 2026.
+  for (const bad of ["What is wrong in Vivekananda's reason is that even a surrendered effort still pursues a personal project.", 'Suppose you are a 28-year-old software engineer with a supportive family.', 'Take the same engineer and have him explain to his father.', 'I think he should take the safe job now, personal gain harms the community around him.']) assert.ok(readsLikeNotes([bad], b), bad);
+  for (const good of ['Your father is frightened, and he has called it advice.', 'Suppose Lina keeps the job. Who does she eat dinner with?', "He'll ask about the shop. That's your reason to ring first."]) assert.ok(!readsLikeNotes([good], b), good);
+  let writes = 0;
+  const beats = ['soc', 'nie', 'soc'].map((who, i) => ({ who, to: i ? (who === 'soc' ? 'nie' : 'soc') : 'you', claim: 'c', because: 'b', detail: 'd', stance: 'objects', heat: 1, basis: 'extension', src: '' }));
+  const f = async (_, o) => { const n = JSON.parse(o.body).response_format.json_schema.name;
+    const c = n === 'scout' ? { kind: 'talk', told: ['their father wants them to take a safe job'], crux: 'x', symbol: 'none', speakers: ['soc', 'nie'], search: { soc: 'a', nie: 'b' } } : n === 'plan' ? { beats, unresolved: 'u' }
+      : { turns: beats.map(() => ({ say: [++writes <= 3 ? 'Suppose you are a young engineer with a kind family.' : 'Ring him tonight, before he hears it from your aunt.'] })), unresolved: 'u' };
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(c) } }] })); };
+  const out = await converse(readRequest({ question: 'My father wants me to take the safe job.', seats: ['soc', 'nie'] }), 'k', { fetchFn: f });
+  assert.equal(out.kind, 'live'); assert.match(out.turns[0].balloons[0], /^Ring him/); assert.equal(writes, 6);
+});
+
+test('a visitor with a story is the case; only a general question gets an imagined person', () => {
+  const r = readRequest({ question: 'My father wants me to take the safe job.', seats: ['soc', 'nie'] });
+  assert.match(brief(r, r.seats, '', ['their father wants a safe job']), /no other person/i);
+  assert.match(brief(r, r.seats, '', []), /introduced with Suppose/);
 });
