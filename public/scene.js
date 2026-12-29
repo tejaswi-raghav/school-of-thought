@@ -36,7 +36,7 @@ function balloonsFor(s, x, act) {
 }
 
 // On a phone two people cannot share a panel and both keep their balloons, so the exchange becomes two panels.
-export const forWidth = (specs, narrow) => !narrow ? specs : specs.flatMap(p => p.type !== 'duo' && p.type !== 'clash' ? [p] : p.says.map((s, i) => ({ ...p, type: p.type === 'clash' ? 'close' : 'shoulder', plate: p.type === 'clash' ? null : i ? 'opp' : 'ots', field: p.type === 'clash' ? (i ? 'terracotta' : 'mustard') : null, says: [{ ...s, side: 0 }], figs: [{ ...p.figs[i], x: p.type === 'clash' ? .5 : i ? .64 : .4 }] })));
+export const forWidth = (specs, narrow) => !narrow ? specs : specs.flatMap(p => p.type === 'table' && p.plate === 'pov' ? [{ ...p, plate: 'povm' }] : p.type !== 'duo' && p.type !== 'clash' ? [p] : p.says.map((s, i) => ({ ...p, type: p.type === 'clash' ? 'close' : 'shoulder', plate: p.type === 'clash' ? null : i ? 'opp' : 'ots', field: p.type === 'clash' ? (i ? 'terracotta' : 'mustard') : null, says: [{ ...s, side: 0 }], figs: [{ ...p.figs[i], x: p.type === 'clash' ? .5 : i ? .64 : .4 }] })));
 
 export function panel(p, x, act) {
   const n = el('figure', `panel t-${p.type} s-${p.span}` + (p.field ? ` f-${p.field}` : '') + (p.aside ? ' aside' : '')); n._p = p;
@@ -53,10 +53,10 @@ export function panel(p, x, act) {
   if (HAS_TOP.has(p.plate)) { const t = img(p.plate + 'T'); t.className = 'plate'; art.append(t); }
   for (const f of cast.filter(f => f.near)) art.append(figure(f));
   n.append(art);
-  if (p.says.length) { const w = el('div', 'talk' + (p.type === 'duo' || p.type === 'clash' ? ' two' : '')); p.says.forEach(s => w.append(balloonsFor(s, x, act))); n.append(w); }
+  if (p.says.length) { const w = el('div', 'talk' + (SEATS[p.plate] ? ' low' : '') + (p.type === 'duo' || p.type === 'clash' ? ' two' : '')); p.says.forEach(s => w.append(balloonsFor(s, x, act))); n.append(w); }
   if (p.cap) n.append(el('figcaption', 'cap', p.cap));
   if (p.question) { const c = el('div', 'ending'); c.append(el('span', 'by', 'They turn to you'), el('p', 'ask', p.question)); if (act?.reply) { const b = el('button', 'cut', 'Answer them'); b.type = 'button'; b.onclick = () => act.reply(p.question); c.append(b); } n.append(c); }
-  n.append(el('div', 'room'));
+  const room = el('div', 'room'), low = n.querySelector('.talk.low'); low ? n.insertBefore(room, low) : n.append(room);
   return n;
 }
 
@@ -68,7 +68,7 @@ export function layout(n) {
   if (p.type === 'reactions') { n.querySelectorAll('.cell').forEach(c => { const cw = c.clientWidth, h = c.clientHeight, f = c.querySelector('.fig'), hw = Math.min(cw * .62, h * .62); put(f, cw / 2, -hw * .62, hw); edge(c, 0); }); return; }
   const [pw, ph, rest] = PLATES[p.plate] || [1200, 1200, 0], talk = n.querySelector('.talk'), th = talk ? talk.offsetHeight : 0, room = n.querySelector('.room');
   const seats = SEATS[p.plate]; let u = w / pw, need;
-  if (seats) { const top = Math.min(...p.figs.map(f => seats[f.id][1] - .30 * pw / ph * seats[f.id][2] * 3)); need = Math.max(ph * u * (w < 620 ? .95 : .56), (1 - Math.max(top, .1)) * ph * u); room.style.height = need + 'px'; }
+  if (seats) { const free = p.plate === 'povm' ? .40 : .37; u = w / pw; need = Math.max(ph * u, talk ? ph * u * (1 - free) + th + 18 : 0); room.style.height = (talk ? need - th : need) + 'px'; n._sink = talk ? need - ph * u : 0; }
   else {
     const [k, lo, hi] = HEAD[p.type] || [0, 0, 0], hw = Math.max(lo, Math.min(hi, w * k)); n._hw = hw;
     if (rest) { // the table edge moves with the plate, so solve for a height that leaves the whole figure above it
@@ -78,11 +78,11 @@ export function layout(n) {
     room.style.height = need + 'px';
   }
   if (p.type === 'splash') n.querySelector('.plate').style.height = need + 'px';
-  const h = n.clientHeight; u = Math.max(w / pw, h / ph);
+  const h = n.clientHeight, sink = n._sink || 0; if (!seats) u = Math.max(w / pw, h / ph); else n.querySelectorAll('.plate').forEach(i => { i.style.height = ph * u + 'px'; i.style.top = '0'; i.style.bottom = 'auto'; });
   const dx = (w - pw * u) / 2;
   n.querySelectorAll('.fig').forEach(f => {
     const d = f._f;
-    if (seats) { const [sx, sy, m] = seats[d.id]; put(f, dx + sx * pw * u, (1 - sy - .17 * m * pw / ph) * ph * u, .46 * m * pw * u); return; }
+    if (seats) { const [sx, sy, m] = seats[d.id]; put(f, dx + sx * pw * u, (1 - sy - .17 * m * pw / ph) * ph * u + sink, (p.plate === 'povm' ? .56 : .46) * m * pw * u); return; }
     const hw = n._hw * (d.near ? 1.5 : 1);
     const b = d.near ? -hw * .5 : p.type === 'close' ? -hw * .28 : p.type === 'clash' ? -hw * .42 : p.type === 'window' ? -hw * .12 : rest * ph * u;
     put(f, (p.aside && w >= 620 ? .82 : p.plate === 'ots' && !d.near && dx < -40 ? .34 : d.x) * w, b, hw);
@@ -90,7 +90,7 @@ export function layout(n) {
   n.querySelectorAll('.balloon').forEach((b, k, all) => {
     const s = b.closest('.says'), last = b === s.lastElementChild, id = [...b.classList].find(c => c.startsWith('c-')).slice(2);
     const f = [...n.querySelectorAll('.fig')].find(f => f._f.id === id);
-    drawBalloon(b, last && f ? head(f) : null, last ? null : b.nextElementSibling, last && p.aside && w >= 620 && f);
+    drawBalloon(b, last && f ? head(f) : null, last ? null : b.nextElementSibling, last && p.aside && w >= 620 && f, seats && f);
   });
   edge(n, 1);
 }
@@ -98,13 +98,14 @@ function put(f, x, bottom, hw) { f.style.setProperty('--hw', hw + 'px'); f.style
 function head(f) { const h = +f.style.getPropertyValue('--fh') * f._hw, box = f.offsetParent; return [parseFloat(f.style.left), box.clientHeight - parseFloat(f.style.bottom) - h + f._hw * .10]; }
 const at = (e, root) => { let x = 0, y = 0; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return [x, y]; };
 
-function drawBalloon(b, target, next, side) {
+function drawBalloon(b, target, next, side, up) {
   b.querySelector(':scope>svg')?.remove();
   const w = b.offsetWidth, h = b.offsetHeight, r = rand(w * 31 + h * 7 + 1), n = b.closest('.panel'), [bx, by] = at(b, n);
   const cx = w / 2, cy = h / 2, N = 44, e = w < 420 ? .34 : .4, pts = [];
   let X = null, Y; if (target) { X = target[0] - bx; Y = target[1] - by; const reach = 120; if (Y - h > reach) Y = h + reach; X = Math.max(-40, Math.min(w + 40, X)); if (Y < h + 12) Y = h + 12; }
   if (side) { X = Math.min(w + 120, side._hw * -.52 + parseFloat(side.style.left) - bx); Y = Math.max(8, Math.min(h + 60, target[1] - by + side._hw * .75)); }
-  const ta = side ? .12 : target ? Math.atan2(h, (Math.max(w * .2, Math.min(w * .8, X)) - cx) / w * h * 1.6) : 0, gap = target ? .10 : 0;
+  if (up) { X = Math.max(20, Math.min(w - 20, target[0] - bx)); Y = Math.max(-74, Math.min(-22, target[1] - by + up._hw * 1.6)); }
+  const ta = up ? Math.atan2(-h, (Math.max(w * .15, Math.min(w * .85, X)) - cx) / w * h * 1.6) : side ? .12 : target ? Math.atan2(h, (Math.max(w * .2, Math.min(w * .8, X)) - cx) / w * h * 1.6) : 0, gap = target ? .10 : 0;
   for (let i = 0; i < N; i++) { const a = ta + gap + (Math.PI * 2 - gap * 2) * i / (target ? N - 1 : N), c = Math.cos(a), q = Math.sin(a); pts.push([cx + Math.sign(c) * Math.abs(c) ** e * (w / 2 + 2) + r() * 3, cy + Math.sign(q) * Math.abs(q) ** e * (h / 2 + 2) + r() * 3]); }
   let d = `M${pts[0]}`; for (let i = 1; i < N - 1; i++) d += `Q${pts[i]} ${[(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]}`;
   if (target) { const a = pts[N - 1], z = pts[0], mx = (a[0] + X) / 2 + (X > cx ? -9 : 9), my = (a[1] + Y) / 2; d += `L${a}Q${[mx, my]} ${X},${Y}Q${[(z[0] + X) / 2 + (X > cx ? -4 : 4), (z[1] + Y) / 2]} ${z}Z`; } else d += `L${pts[N - 1]}Z`;
